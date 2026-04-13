@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>口播模板管理 - NexaCore 4S 智能口播脚本生成系统</title>
+  <link rel="stylesheet" href="https://unpkg.com/element-ui/lib/theme-chalk/index.css">
+  <link rel="stylesheet" href="assets/style.css">
+  <style>
+    .template-filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+    }
+    .template-filters .el-select {
+      width: 140px;
+    }
+    .template-filters .el-input {
+      width: 200px;
+    }
+    .template-card-actions {
+      display: flex;
+      gap: 8px;
+    }
+    .template-usage {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      color: #909399;
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div class="main-layout">
+      <!-- 侧边栏 -->
+      <aside class="sidebar" :class="{ collapsed: sidebarCollapsed }">
+        <div class="sidebar-logo">
+          <span>🚗</span>
+          <span>NexaCore 4S</span>
+        </div>
+        
+        <el-menu 
+          default-active="3" 
+          class="sidebar-menu" 
+          background-color="#304156"
+          text-color="#bfcbd9"
+          active-text-color="#fff"
+        >
+          <el-menu-item index="1" @click="goTo('dashboard.html')">
+            <i class="el-icon-s-home"></i>
+            <span slot="title">控制台</span>
+          </el-menu-item>
+          <el-menu-item index="2" @click="goTo('generate.html')">
+            <i class="el-icon-edit"></i>
+            <span slot="title">智能生成</span>
+          </el-menu-item>
+          <el-menu-item index="3" @click="goTo('templates.html')">
+            <i class="el-icon-document"></i>
+            <span slot="title">模板管理</span>
+          </el-menu-item>
+          <el-menu-item index="4" @click="goTo('knowledge.html')">
+            <i class="el-icon-notebook-2"></i>
+            <span slot="title">知识库</span>
+          </el-menu-item>
+          <el-menu-item index="5" @click="goTo('history.html')">
+            <i class="el-icon-time"></i>
+            <span slot="title">历史记录</span>
+          </el-menu-item>
+          <el-menu-item index="6" @click="goTo('settings.html')">
+            <i class="el-icon-setting"></i>
+            <span slot="title">系统设置</span>
+          </el-menu-item>
+        </el-menu>
+
+        <div class="sidebar-toggle" @click="sidebarCollapsed = !sidebarCollapsed">
+          <i :class="sidebarCollapsed ? 'el-icon-d-arrow-right' : 'el-icon-d-arrow-left'"></i>
+        </div>
+      </aside>
+
+      <!-- 主内容区 -->
+      <div class="main-content">
+        <!-- 顶部栏 -->
+        <header class="header">
+          <div class="header-left">
+            <el-breadcrumb separator="/">
+              <el-breadcrumb-item :to="{ path: '/' }">首页</el-breadcrumb-item>
+              <el-breadcrumb-item>模板管理</el-breadcrumb-item>
+            </el-breadcrumb>
+          </div>
+          
+          <div class="header-actions">
+            <el-button type="primary" icon="el-icon-plus" @click="handleCreate">新建模板</el-button>
+            <el-dropdown trigger="click">
+              <div class="header-user">
+                <div class="user-avatar">李</div>
+                <div class="user-info">
+                  <span class="user-name">李明华</span>
+                  <span class="user-role">销售总监</span>
+                </div>
+                <i class="el-icon-caret-bottom"></i>
+              </div>
+              <el-dropdown-menu slot="dropdown">
+                <el-dropdown-item><i class="el-icon-user"></i> 个人中心</el-dropdown-item>
+                <el-dropdown-item><i class="el-icon-setting"></i> 账号设置</el-dropdown-item>
+                <el-dropdown-item divided><i class="el-icon-switch-button"></i> 退出登录</el-dropdown-item>
+              </el-dropdown-menu>
+            </el-dropdown>
+          </div>
+        </header>
+
+        <!-- 内容区 -->
+        <div class="content-wrapper">
+          <!-- 页面标题 -->
+          <div class="page-header">
+            <h2 class="page-title">口播模板管理</h2>
+            <div class="page-actions">
+              <el-button icon="el-icon-upload2">导入模板</el-button>
+              <el-button icon="el-icon-download">导出数据</el-button>
+            </div>
+          </div>
+
+          <!-- 筛选区 -->
+          <el-card shadow="hover" style="margin-bottom: 20px;">
+            <div class="template-filters">
+              <span style="color: #606266;">筛选条件：</span>
+              
+              <el-select v-model="filters.category" placeholder="模板分类" clearable>
+                <el-option label="新车发布" value="newcar"></el-option>
+                <el-option label="促销活动" value="promotion"></el-option>
+                <el-option label="车型对比" value="compare"></el-option>
+                <el-option label="试驾体验" value="testdrive"></el-option>
+                <el-option label="售后服务" value="service"></el-option>
+                <el-option label="品牌故事" value="brand"></el-option>
+              </el-select>
+
+              <el-select v-model="filters.carBrand" placeholder="适用品牌" clearable>
+                <el-option label="宝马" value="bmw"></el-option>
+                <el-option label="奔驰" value="benz"></el-option>
+                <el-option label="奥迪" value="audi"></el-option>
+                <el-option label="特斯拉" value="tesla"></el-option>
+                <el-option label="比亚迪" value="byd"></el-option>
+                <el-option label="通用" value="common"></el-option>
+              </el-select>
+
+              <el-select v-model="filters.duration" placeholder="视频时长" clearable>
+                <el-option label="30秒以内" value="short"></el-option>
+                <el-option label="30-60秒" value="medium"></el-option>
+                <el-option label="60-120秒" value="long"></el-option>
+                <el-option label="120秒以上" value="xl"></el-option>
+              </el-select>
+
+              <el-select v-model="filters.sort" placeholder="排序方式">
+                <el-option label="使用量最高" value="usage"></el-option>
+                <el-option label="最新创建" value="newest"></el-option>
+                <el-option label="评分最高" value="rating"></el-option>
+                <el-option label="名称排序" value="name"></el-option>
+              </el-select>
+
+              <el-input v-model="filters.search" placeholder="搜索模板名称" prefix-icon="el-icon-search" clearable @keyup.enter.native="handleSearch"></el-input>
+
+              <el-button type="primary" icon="el-icon-search" @click="handleSearch">搜索</el-button>
+              <el-button icon="el-icon-refresh" @click="handleReset">重置</el-button>
+            </div>
+          </el-card>
+
+          <!-- 模板统计 -->
+          <el-row :gutter="20" style="margin-bottom: 20px;">
+            <el-col :span="6">
+              <el-card shadow="hover" style="text-align: center;">
+                <div style="font-size: 32px; font-weight: 700; color: #409EFF;">128</div>
+                <div style="color: #909399; font-size: 14px;">全部模板</div>
+              </el-card>
+            </el-col>
+            <el-col :span="6">
+              <el-card shadow="hover" style="text-align: center;">
+                <div style="font-size: 32px; font-weight: 700; color: #67C23A;">86</div>
+                <div style="color: #909399; font-size: 14px;">官方模板</div>
+              </el-card>
+            </el-col>
+            <el-col :span="6">
+              <el-card shadow="hover" style="text-align: center;">
+                <div style="font-size: 32px; font-weight: 700; color: #E6A23C;">42</div>
+                <div style="color: #909399; font-size: 14px;">自定义模板</div>
+              </el-card>
+            </el-col>
+            <el-col :span="6">
+              <el-card shadow="hover" style="text-align: center;">
+                <div style="font-size: 32px; font-weight: 700; color: #909399;">12</div>
+                <div style="color: #909399; font-size: 14px;">收藏模板</div>
+              </el-card>
+            </el-col>
+          </el-row>
+
+          <!-- 模板卡片网格 -->
+          <div class="template-grid">
+            <el-card 
+              v-for="(template, index) in templates" 
+              :key="index" 
+              shadow="hover" 
+              class="template-card"
+              @click.native="handlePreview(template)"
+            >
+              <div class="template-cover-placeholder">
+                {{ template.icon }}
+              </div>
+              <div class="template-info">
+                <div class="template-name">{{ template.name }}</div>
+                <div class="template-tags">
+                  <el-tag size="mini" :type="getCategoryType(template.category)">{{ template.categoryName }}</el-tag>
+                  <el-tag size="mini" type="info">{{ template.duration }}</el-tag>
+                </div>
+                <div class="template-meta">
+                  <div class="template-usage">
+                    <i class="el-icon-view"></i>
+                    {{ template.usage }} 次使用
+                  </div>
+                  <el-rate v-model="template.rating" disabled size="mini" :max="5"></el-rate>
+                </div>
+                <div class="template-card-actions" style="margin-top: 12px;" @click.stop>
+                  <el-button size="mini" type="primary" icon="el-icon-edit" @click="handleUse(template)">使用</el-button>
+                  <el-button size="mini" icon="el-icon-document-copy" @click="handleClone(template)">克隆</el-button>
+                  <el-button size="mini" icon="el-icon-star-off" @click="handleFavorite(template)"></el-button>
+                  <el-dropdown trigger="click" @click.stop>
+                    <el-button size="mini" icon="el-icon-more"></el-button>
+                    <el-dropdown-menu slot="dropdown">
+                      <el-dropdown-item @click.native="handleEdit(template)"><i class="el-icon-edit"></i> 编辑</el-dropdown-item>
+                      <el-dropdown-item @click.native="handleExport(template)"><i class="el-icon-download"></i> 导出</el-dropdown-item>
+                      <el-dropdown-item divided @click.native="handleDelete(template)"><i class="el-icon-delete" style="color: #F56C6C;"></i> 删除</el-dropdown-item>
+                    </el-dropdown-menu>
+                  </el-dropdown>
+                </div>
+              </div>
+            </el-card>
+          </div>
+
+          <!-- 分页 -->
+          <div style="text-align: center; margin-top: 20px;">
+            <el-pagination
+              background
+              layout="total, prev, pager, next, jumper"
+              :total="pagination.total"
+              :page-size="pagination.pageSize"
+              :current-page.sync="pagination.currentPage"
+              @current-change="handlePageChange"
+            ></el-pagination>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 新建/编辑模板弹窗 -->
+    <el-dialog :title="dialogTitle" :visible.sync="dialogVisible" width="700px" :close-on-click-modal="false">
+      <el-form :model="templateForm" :rules="templateRules" ref="templateFormRef" label-width="100px">
+        <el-form-item label="模板名称" prop="name">
+          <el-input v-model="templateForm.name" placeholder="请输入模板名称" maxlength="50" show-word-limit></el-input>
+        </el-form-item>
+        
+        <el-form-item label="模板分类" prop="category">
+          <el-select v-model="templateForm.category" placeholder="请选择分类" style="width: 100%;">
+            <el-option label="新车发布" value="newcar"></el-option>
+            <el-option label="促销活动" value="promotion"></el-option>
+            <el-option label="车型对比" value="compare"></el-option>
+            <el-option label="试驾体验" value="testdrive"></el-option>
+            <el-option label="售后服务" value="service"></el-option>
+            <el-option label="品牌故事" value="brand"></el-option>
+          </el-select>
+        </el-form-item>
+
+        <el-form-item label="适用品牌" prop="carBrand">
+          <el-select v-model="templateForm.carBrand" placeholder="请选择品牌" style="width: 100%;">
+            <el-option label="宝马" value="bmw"></el-option>
+            <el-option label="奔驰" value="benz"></el-option>
+            <el-option label="奥迪" value="audi"></el-option>
+            <el-option label="特斯拉" value="tesla"></el-option>
+            <el-option label="比亚迪" value="byd"></el-option>
+            <el-option label="通用" value="common"></el-option>
+          </el-select>
+        </el-form-item>
+
+        <el-form-item label="视频时长" prop="duration">
+          <el-input-number v-model="templateForm.durationNum" :min="15" :max="300" :step="15"></el-input-number>
+          <span style="margin-left: 8px; color: #909399;">秒</span>
+        </el-form-item>
+
+        <el-form-item label="模板图标" prop="icon">
+          <el-input v-model="templateForm.icon" placeholder="请输入图标emoji" style="width: 120px;"></el-input>
+          <span style="margin-left: 12px; color: #909399; font-size: 24px;">{{ templateForm.icon || '🚗' }}</span>
+        </el-form-item>
+
+        <el-form-item label="模板内容" prop="content">
+          <el-input 
+            type="textarea" 
+            v-model="templateForm.content" 
+            placeholder="请输入模板内容，使用 {车型} {卖点} {优惠} 等占位符"
+            :rows="6"
+            maxlength="1000"
+            show-word-limit
+          ></el-input>
+        </el-form-item>
+
+        <el-form-item label="模板描述">
+          <el-input type="textarea" v-model="templateForm.description" placeholder="请输入模板描述" :rows="2" maxlength="200" show-word-limit></el-input>
+        </el-form-item>
+      </el-form>
+      
+      <span slot="footer" class="dialog-footer">
+        <el-button @click="dialogVisible = false">取 消</el-button>
+        <el-button type="primary" @click="handleSaveTemplate">确 定</el-button>
+      </span>
+    </el-dialog>
+
+    <!-- 模板预览弹窗 -->
+    <el-dialog title="模板预览" :visible.sync="previewVisible" width="600px">
+      <div v-if="currentTemplate">
+        <div style="text-align: center; margin-bottom: 20px;">
+          <span style="font-size: 48px;">{{ currentTemplate.icon }}</span>
+        </div>
+        <el-card shadow="never">
+          <div slot="header" style="font-weight: 600;">{{ currentTemplate.name }}</div>
+          <div style="color: #606266; line-height: 1.8;">
+            <p><strong>分类：</strong>{{ currentTemplate.categoryName }}</p>
+            <p><strong>时长：</strong>{{ currentTemplate.duration }}</p>
+            <p><strong>品牌：</strong>{{ currentTemplate.brandName }}</p>
+            <p><strong>使用次数：</strong>{{ currentTemplate.usage }}</p>
+            <p><strong>评分：</strong><el-rate v-model="currentTemplate.rating" disabled size="small"></el-rate></p>
+            <p><strong>描述：</strong>{{ currentTemplate.description || '暂无描述' }}</p>
+          </div>
+        </el-card>
+      </div>
+      <span slot="footer" class="dialog-footer">
+        <el-button @click="previewVisible = false">关 闭</el-button>
+        <el-button type="primary" @click="handleUse(currentTemplate)">使用此模板</el-button>
+      </span>
+    </el-dialog>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/vue@2.7.14/dist/vue.min.js"></script>
+  <script src="https://unpkg.com/element-ui/lib/index.js"></script>
+  <script>
+    new Vue({
+      el: '#app',
+      data() {
+        return {
+          sidebarCollapsed: false,
+          filters: {
+            category: '',
+            carBrand: '',
+            duration: '',
+            sort: 'usage',
+            search: ''
+          },
+          pagination: {
+            total: 128,
+            pageSize: 12,
+            currentPage: 1
+          },
+          templates: [
+            { name: '新车上市发布模板', icon: '🚗', category: 'newcar', categoryName: '新车发布', brandName: '通用', duration: '60-90秒', usage: 1234, rating: 4.8, description: '适用于新车上市发布会的口播脚本模板' },
+            { name: '限时促销活动模板', icon: '🔥', category: 'promotion', categoryName: '促销活动', brandName: '通用', duration: '30-45秒', usage: 987, rating: 4.6, description: '用于节假日促销活动的口播脚本' },
+            { name: '车型对比解说模板', icon: '⚖️', category: 'compare', categoryName: '车型对比', brandName: '通用', duration: '90-120秒', usage: 756, rating: 4.5, description: '多车型对比分析的口播脚本模板' },
+            { name: '试驾体验分享模板', icon: '🏎️', category: 'testdrive', categoryName: '试驾体验', brandName: '宝马', duration: '60秒', usage: 654, rating: 4.7, description: '分享试驾体验的生动口播脚本' },
+            { name: '售后服务介绍模板', icon: '🔧', category: 'service', categoryName: '售后服务', brandName: '通用', duration: '45-60秒', usage: 543, rating: 4.4, description: '介绍4S店售后服务的口播模板' },
+            { name: '宝马3系专项介绍', icon: '🚘', category: 'newcar', categoryName: '新车发布', brandName: '宝马', duration: '60-90秒', usage: 432, rating: 4.9, description: '专为宝马3系设计的口播脚本' },
+            { name: '特斯拉科技感介绍', icon: '🤖', category: 'newcar', categoryName: '新车发布', brandName: '特斯拉', duration: '60秒', usage: 876, rating: 4.8, description: '展现特斯拉科技感的口播模板' },
+            { name: '奔驰豪华内饰展示', icon: '💎', category: 'newcar', categoryName: '新车发布', brandName: '奔驰', duration: '60-90秒', usage: 345, rating: 4.6, description: '展示奔驰内饰豪华品质' },
+            { name: '比亚迪新能源介绍', icon: '⚡', category: 'newcar', categoryName: '新车发布', brandName: '比亚迪', duration: '60秒', usage: 567, rating: 4.5, description: '介绍比亚迪新能源车型' },
+            { name: '奥迪 quattro 四驱介绍', icon: '🏔️', category: 'compare', categoryName: '车型对比', brandName: '奥迪', duration: '45-60秒', usage: 432, rating: 4.7, description: '奥迪四驱系统专项介绍' },
+            { name: '年末大促喊麦模板', icon: '🎉', category: 'promotion', categoryName: '促销活动', brandName: '通用', duration: '30秒', usage: 1567, rating: 4.3, description: '激动人心的促销活动口播' },
+            { name: '品牌故事讲述模板', icon: '📖', category: 'brand', categoryName: '品牌故事', brandName: '通用', duration: '90-120秒', usage: 234, rating: 4.8, description: '讲述汽车品牌历史故事' }
+          ],
+          dialogVisible: false,
+          dialogTitle: '新建模板',
+          isEdit: false,
+          templateForm: {
+            name: '',
+            category: '',
+            carBrand: '',
+            durationNum: 60,
+            icon: '📝',
+            content: '',
+            description: ''
+          },
+          templateRules: {
+            name: [{ required: true, message: '请输入模板名称', trigger: 'blur' }],
+            category: [{ required: true, message: '请选择分类', trigger: 'change' }],
+            carBrand: [{ required: true, message: '请选择品牌', trigger: 'change' }]
+          },
+          previewVisible: false,
+          currentTemplate: null
+        }
+      },
+      methods: {
+        goTo(url) {
+          window.location.href = url;
+        },
+        getCategoryType(category) {
+          const types = {
+            'newcar': 'primary',
+            'promotion': 'danger',
+            'compare': 'success',
+            'testdrive': 'warning',
+            'service': 'info',
+            'brand': ''
+          };
+          return types[category] || 'info';
+        },
+        handleSearch() {
+          this.$message.success('搜索功能');
+        },
+        handleReset() {
+          this.filters = {
+            category: '',
+            carBrand: '',
+            duration: '',
+            sort: 'usage',
+            search: ''
+          };
+          this.$message.info('筛选条件已重置');
+        },
+        handlePageChange(page) {
+          this.pagination.currentPage = page;
+          this.$message.info('切换到第 ' + page + ' 页');
+        },
+        handleCreate() {
+          this.isEdit = false;
+          this.dialogTitle = '新建模板';
+          this.templateForm = {
+            name: '',
+            category: '',
+            carBrand: '',
+            durationNum: 60,
+            icon: '📝',
+            content: '',
+            description: ''
+          };
+          this.dialogVisible = true;
+        },
+        handleEdit(template) {
+          this.isEdit = true;
+          this.dialogTitle = '编辑模板';
+          this.templateForm = {
+            name: template.name,
+            category: template.category,
+            carBrand: '',
+            durationNum: parseInt(template.duration),
+            icon: template.icon,
+            content: '',
+            description: template.description
+          };
+          this.dialogVisible = true;
+        },
+        handleSaveTemplate() {
+          this.$refs.templateFormRef.validate(valid => {
+            if (valid) {
+              this.$message.success(this.isEdit ? '模板已更新' : '模板创建成功');
+              this.dialogVisible = false;
+            }
+          });
+        },
+        handlePreview(template) {
+          this.currentTemplate = template;
+          this.previewVisible = true;
+        },
+        handleUse(template) {
+          this.$message.success('使用模板：' + template.name);
+          setTimeout(() => {
+            window.location.href = 'generate.html';
+          }, 500);
+        },
+        handleClone(template) {
+          this.$message.success('已克隆模板：' + template.name);
+        },
+        handleFavorite(template) {
+          this.$message.info('收藏模板：' + template.name);
+        },
+        handleExport(template) {
+          this.$message.info('导出模板：' + template.name);
+        },
+        handleDelete(template) {
+          this.$confirm('确定要删除模板 "' + template.name + '" 吗？', '提示', {
+            confirmButtonText: '确定',
+            cancelButtonText: '取消',
+            type: 'warning'
+          }).then(() => {
+            this.$message.success('模板已删除');
+          }).catch(() => {});
+        }
+      }
+    });
+  </script>
+</body>
+</html>

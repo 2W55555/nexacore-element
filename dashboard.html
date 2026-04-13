@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>控制台 - NexaCore 4S 智能口播脚本生成系统</title>
+  <link rel="stylesheet" href="https://unpkg.com/element-ui/lib/theme-chalk/index.css">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <div id="app">
+    <div class="main-layout">
+      <!-- 侧边栏 -->
+      <aside class="sidebar" :class="{ collapsed: sidebarCollapsed }">
+        <div class="sidebar-logo">
+          <span>🚗</span>
+          <span>NexaCore 4S</span>
+        </div>
+        
+        <el-menu 
+          default-active="1" 
+          class="sidebar-menu" 
+          background-color="#304156"
+          text-color="#bfcbd9"
+          active-text-color="#fff"
+        >
+          <el-menu-item index="1" @click="goTo('dashboard.html')">
+            <i class="el-icon-s-home"></i>
+            <span slot="title">控制台</span>
+          </el-menu-item>
+          <el-menu-item index="2" @click="goTo('generate.html')">
+            <i class="el-icon-edit"></i>
+            <span slot="title">智能生成</span>
+          </el-menu-item>
+          <el-menu-item index="3" @click="goTo('templates.html')">
+            <i class="el-icon-document"></i>
+            <span slot="title">模板管理</span>
+          </el-menu-item>
+          <el-menu-item index="4" @click="goTo('knowledge.html')">
+            <i class="el-icon-notebook-2"></i>
+            <span slot="title">知识库</span>
+          </el-menu-item>
+          <el-menu-item index="5" @click="goTo('history.html')">
+            <i class="el-icon-time"></i>
+            <span slot="title">历史记录</span>
+          </el-menu-item>
+          <el-menu-item index="6" @click="goTo('settings.html')">
+            <i class="el-icon-setting"></i>
+            <span slot="title">系统设置</span>
+          </el-menu-item>
+        </el-menu>
+
+        <div class="sidebar-toggle" @click="sidebarCollapsed = !sidebarCollapsed">
+          <i :class="sidebarCollapsed ? 'el-icon-d-arrow-right' : 'el-icon-d-arrow-left'"></i>
+        </div>
+      </aside>
+
+      <!-- 主内容区 -->
+      <div class="main-content">
+        <!-- 顶部栏 -->
+        <header class="header">
+          <div class="header-left">
+            <el-breadcrumb separator="/">
+              <el-breadcrumb-item :to="{ path: '/' }">首页</el-breadcrumb-item>
+              <el-breadcrumb-item>控制台</el-breadcrumb-item>
+            </el-breadcrumb>
+          </div>
+          
+          <div class="header-actions">
+            <el-button type="primary" icon="el-icon-plus" @click="goTo('generate.html')">
+              新建脚本
+            </el-button>
+            
+            <el-dropdown trigger="click">
+              <div class="header-user">
+                <div class="user-avatar">李</div>
+                <div class="user-info">
+                  <span class="user-name">李明华</span>
+                  <span class="user-role">销售总监</span>
+                </div>
+                <i class="el-icon-caret-bottom"></i>
+              </div>
+              <el-dropdown-menu slot="dropdown">
+                <el-dropdown-item><i class="el-icon-user"></i> 个人中心</el-dropdown-item>
+                <el-dropdown-item><i class="el-icon-setting"></i> 账号设置</el-dropdown-item>
+                <el-dropdown-item divided><i class="el-icon-switch-button"></i> 退出登录</el-dropdown-item>
+              </el-dropdown-menu>
+            </el-dropdown>
+          </div>
+        </header>
+
+        <!-- 内容区 -->
+        <div class="content-wrapper">
+          <!-- 页面标题 -->
+          <div class="page-header">
+            <h2 class="page-title">控制台概览</h2>
+            <div class="page-actions">
+              <el-button icon="el-icon-refresh" @click="refreshData">刷新数据</el-button>
+              <el-button icon="el-icon-download">导出报表</el-button>
+            </div>
+          </div>
+
+          <!-- 统计卡片 -->
+          <el-row :gutter="20" style="margin-bottom: 20px;">
+            <el-col :span="6">
+              <el-card shadow="hover" class="stat-card">
+                <div class="stat-icon blue">📊</div>
+                <div class="stat-value">156</div>
+                <div class="stat-label">今日生成</div>
+                <div class="stat-trend up">
+                  <i class="el-icon-top"></i> 12.5%
+                </div>
+              </el-card>
+            </el-col>
+            <el-col :span="6">
+              <el-card shadow="hover" class="stat-card">
+                <div class="stat-icon green">📝</div>
+                <div class="stat-value">12,847</div>
+                <div class="stat-label">累计生成</div>
+                <div class="stat-trend up">
+                  <i class="el-icon-top"></i> 8.3%
+                </div>
+              </el-card>
+            </el-col>
+            <el-col :span="6">
+              <el-card shadow="hover" class="stat-card">
+                <div class="stat-icon orange">📚</div>
+                <div class="stat-value">328</div>
+                <div class="stat-label">模板调用</div>
+                <div class="stat-trend down">
+                  <i class="el-icon-bottom"></i> 2.1%
+                </div>
+              </el-card>
+            </el-col>
+            <el-col :span="6">
+              <el-card shadow="hover" class="stat-card">
+                <div class="stat-icon purple">🏪</div>
+                <div class="stat-value">42</div>
+                <div class="stat-label">门店账号</div>
+                <div class="stat-trend up">
+                  <i class="el-icon-top"></i> 5.0%
+                </div>
+              </el-card>
+            </el-col>
+          </el-row>
+
+          <!-- 快捷入口 -->
+          <el-card shadow="hover" style="margin-bottom: 20px;">
+            <div slot="header">
+              <span style="font-weight: 600;">快捷入口</span>
+            </div>
+            <div class="quick-actions">
+              <div class="quick-action-item" @click="goTo('generate.html')">
+                <div class="quick-action-icon blue">
+                  <i class="el-icon-plus"></i>
+                </div>
+                <span class="quick-action-text">新建脚本</span>
+              </div>
+              <div class="quick-action-item" @click="goTo('templates.html')">
+                <div class="quick-action-icon green">
+                  <i class="el-icon-document-copy"></i>
+                </div>
+                <span class="quick-action-text">选择模板</span>
+              </div>
+              <div class="quick-action-item" @click="goTo('knowledge.html')">
+                <div class="quick-action-icon orange">
+                  <i class="el-icon-notebook-2"></i>
+                </div>
+                <span class="quick-action-text">知识库管理</span>
+              </div>
+              <div class="quick-action-item" @click="goTo('history.html')">
+                <div class="quick-action-icon purple">
+                  <i class="el-icon-time"></i>
+                </div>
+                <span class="quick-action-text">查看历史</span>
+              </div>
+            </div>
+          </el-card>
+
+          <!-- 主内容区 -->
+          <el-row :gutter="20">
+            <!-- 左栏 - 最近生成记录 -->
+            <el-col :span="16">
+              <el-card shadow="hover">
+                <div slot="header" style="display: flex; justify-content: space-between; align-items: center;">
+                  <span style="font-weight: 600;">最近生成记录</span>
+                  <el-button type="text" @click="goTo('history.html')">查看全部 <i class="el-icon-arrow-right"></i></el-button>
+                </div>
+                
+                <el-table :data="recentRecords" style="width: 100%" size="small">
+                  <el-table-column prop="name" label="脚本名称" min-width="180">
+                    <template slot-scope="scope">
+                      <span style="font-weight: 500;">{{ scope.row.name }}</span>
+                    </template>
+                  </el-table-column>
+                  <el-table-column prop="carModel" label="车型" width="120"></el-table-column>
+                  <el-table-column prop="duration" label="时长" width="80"></el-table-column>
+                  <el-table-column prop="style" label="风格" width="100">
+                    <template slot-scope="scope">
+                      <el-tag :type="getStyleType(scope.row.style)" size="mini">{{ scope.row.style }}</el-tag>
+                    </template>
+                  </el-table-column>
+                  <el-table-column prop="status" label="状态" width="80">
+                    <template slot-scope="scope">
+                      <el-tag :type="getStatusType(scope.row.status)" size="mini">{{ scope.row.status }}</el-tag>
+                    </template>
+                  </el-table-column>
+                  <el-table-column prop="time" label="时间" width="100"></el-table-column>
+                  <el-table-column label="操作" width="120">
+                    <template slot-scope="scope">
+                      <el-button type="text" size="small" @click="handleView(scope.row)">查看</el-button>
+                      <el-button type="text" size="small" @click="handleCopy(scope.row)">复制</el-button>
+                    </template>
+                  </el-table-column>
+                </el-table>
+              </el-card>
+
+              <!-- 使用趋势图占位 -->
+              <el-card shadow="hover" style="margin-top: 20px;">
+                <div slot="header">
+                  <span style="font-weight: 600;">使用趋势（近7天）</span>
+                </div>
+                <div class="chart-placeholder">
+                  <i class="el-icon-data-line" style="font-size: 48px; margin-right: 10px;"></i>
+                  趋势图表区域
+                </div>
+              </el-card>
+            </el-col>
+
+            <!-- 右栏 -->
+            <el-col :span="8">
+              <!-- 热门模板 -->
+              <el-card shadow="hover">
+                <div slot="header" style="display: flex; justify-content: space-between; align-items: center;">
+                  <span style="font-weight: 600;">热门模板 TOP 5</span>
+                  <el-button type="text" @click="goTo('templates.html')">更多 <i class="el-icon-arrow-right"></i></el-button>
+                </div>
+                
+                <div class="rank-list">
+                  <div class="rank-item" v-for="(item, index) in hotTemplates" :key="index">
+                    <div class="rank-number" :class="'top-' + (index + 1)">{{ index + 1 }}</div>
+                    <div class="rank-info">
+                      <div class="rank-name">{{ item.name }}</div>
+                      <div class="rank-count">{{ item.usage }} 次使用</div>
+                    </div>
+                    <div class="rank-trend">{{ item.trend }}</div>
+                  </div>
+                </div>
+              </el-card>
+
+              <!-- 车型热度 -->
+              <el-card shadow="hover" style="margin-top: 20px;">
+                <div slot="header">
+                  <span style="font-weight: 600;">热门车型</span>
+                </div>
+                <el-progress 
+                  v-for="(car, index) in hotCars" 
+                  :key="index"
+                  :percentage="car.percentage" 
+                  :color="car.color"
+                  style="margin-bottom: 16px;"
+                >
+                  <span slot="format">{{ car.name }}</span>
+                </el-progress>
+              </el-card>
+
+              <!-- 系统公告 -->
+              <el-card shadow="hover" style="margin-top: 20px;">
+                <div slot="header">
+                  <span style="font-weight: 600;">系统公告</span>
+                </div>
+                <div v-for="(notice, index) in notices" :key="index" style="margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid #f0f0f0;">
+                  <div style="font-size: 14px; color: #303133; margin-bottom: 4px;">{{ notice.title }}</div>
+                  <div style="font-size: 12px; color: #909399;">{{ notice.time }}</div>
+                </div>
+              </el-card>
+            </el-col>
+          </el-row>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/vue@2.7.14/dist/vue.min.js"></script>
+  <script src="https://unpkg.com/element-ui/lib/index.js"></script>
+  <script>
+    new Vue({
+      el: '#app',
+      data() {
+        return {
+          sidebarCollapsed: false,
+          recentRecords: [
+            { name: '宝马3系性能介绍口播', carModel: '宝马3系', duration: '60秒', style: '专业', status: '成功', time: '10:32' },
+            { name: '特斯拉Model Y亮点解读', carModel: 'Model Y', duration: '45秒', style: '科技', status: '成功', time: '10:15' },
+            { name: '奔驰C级促销活动', carModel: '奔驰C级', duration: '30秒', style: '促销', status: '生成中', time: '09:58' },
+            { name: '奥迪A4L车型对比', carModel: '奥迪A4L', duration: '90秒', style: '对比', status: '成功', time: '09:45' },
+            { name: '比亚迪汉EV介绍', carModel: '比亚迪汉', duration: '60秒', style: '新能源', status: '失败', time: '09:30' }
+          ],
+          hotTemplates: [
+            { name: '新车上市发布', usage: 1234, trend: '+15%' },
+            { name: '促销活动喊麦', usage: 987, trend: '+8%' },
+            { name: '车型对比解说', usage: 756, trend: '+12%' },
+            { name: '试驾体验分享', usage: 654, trend: '+5%' },
+            { name: '售后服务介绍', usage: 543, trend: '+3%' }
+          ],
+          hotCars: [
+            { name: '宝马3系', percentage: 85, color: '#409EFF' },
+            { name: '特斯拉Model Y', percentage: 78, color: '#67C23A' },
+            { name: '奔驰C级', percentage: 72, color: '#E6A23C' },
+            { name: '奥迪A4L', percentage: 65, color: '#909399' }
+          ],
+          notices: [
+            { title: '【重要】系统升级通知 v2.3.0', time: '2024-01-15' },
+            { title: '新增12款2024新车型的卖点数据', time: '2024-01-14' },
+            { title: '春节期间服务调整公告', time: '2024-01-12' }
+          ]
+        }
+      },
+      methods: {
+        goTo(url) {
+          window.location.href = url;
+        },
+        refreshData() {
+          this.$message.success('数据已刷新');
+        },
+        getStyleType(style) {
+          const types = {
+            '专业': 'primary',
+            '科技': 'success',
+            '促销': 'warning',
+            '对比': 'info',
+            '新能源': 'success'
+          };
+          return types[style] || 'info';
+        },
+        getStatusType(status) {
+          const types = {
+            '成功': 'success',
+            '生成中': 'warning',
+            '失败': 'danger'
+          };
+          return types[status] || 'info';
+        },
+        handleView(row) {
+          this.$message.info('查看脚本：' + row.name);
+        },
+        handleCopy(row) {
+          this.$message.success('已复制到剪贴板');
+        }
+      }
+    });
+  </script>
+</body>
+</html>

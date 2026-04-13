@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>车型&卖点知识库 - NexaCore 4S 智能口播脚本生成系统</title>
+  <link rel="stylesheet" href="https://unpkg.com/element-ui/lib/theme-chalk/index.css">
+  <link rel="stylesheet" href="assets/style.css">
+  <style>
+    .tree-node-content {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+    }
+    .tree-node-info {
+      display: flex;
+      align-items: center;
+    }
+    .tree-node-count {
+      font-size: 12px;
+      color: #909399;
+      background: #f0f0f0;
+      padding: 2px 8px;
+      border-radius: 10px;
+    }
+    .knowledge-detail-tabs {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+    .knowledge-detail-tabs .el-tabs__content {
+      flex: 1;
+      overflow-y: auto;
+    }
+    .form-section {
+      margin-bottom: 24px;
+    }
+    .form-section-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: #303133;
+      margin-bottom: 16px;
+      padding-left: 12px;
+      border-left: 3px solid #409EFF;
+    }
+    .advantage-item {
+      display: flex;
+      align-items: flex-start;
+      margin-bottom: 16px;
+      padding: 12px;
+      background: #f9f9f9;
+      border-radius: 8px;
+    }
+    .advantage-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      margin-right: 12px;
+      flex-shrink: 0;
+    }
+    .advantage-content {
+      flex: 1;
+    }
+    .advantage-title {
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    .advantage-desc {
+      font-size: 13px;
+      color: #606266;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div class="main-layout">
+      <!-- 侧边栏 -->
+      <aside class="sidebar" :class="{ collapsed: sidebarCollapsed }">
+        <div class="sidebar-logo">
+          <span>🚗</span>
+          <span>NexaCore 4S</span>
+        </div>
+        
+        <el-menu 
+          default-active="4" 
+          class="sidebar-menu" 
+          background-color="#304156"
+          text-color="#bfcbd9"
+          active-text-color="#fff"
+        >
+          <el-menu-item index="1" @click="goTo('dashboard.html')">
+            <i class="el-icon-s-home"></i>
+            <span slot="title">控制台</span>
+          </el-menu-item>
+          <el-menu-item index="2" @click="goTo('generate.html')">
+            <i class="el-icon-edit"></i>
+            <span slot="title">智能生成</span>
+          </el-menu-item>
+          <el-menu-item index="3" @click="goTo('templates.html')">
+            <i class="el-icon-document"></i>
+            <span slot="title">模板管理</span>
+          </el-menu-item>
+          <el-menu-item index="4" @click="goTo('knowledge.html')">
+            <i class="el-icon-notebook-2"></i>
+            <span slot="title">知识库</span>
+          </el-menu-item>
+          <el-menu-item index="5" @click="goTo('history.html')">
+            <i class="el-icon-time"></i>
+            <span slot="title">历史记录</span>
+          </el-menu-item>
+          <el-menu-item index="6" @click="goTo('settings.html')">
+            <i class="el-icon-setting"></i>
+            <span slot="title">系统设置</span>
+          </el-menu-item>
+        </el-menu>
+
+        <div class="sidebar-toggle" @click="sidebarCollapsed = !sidebarCollapsed">
+          <i :class="sidebarCollapsed ? 'el-icon-d-arrow-right' : 'el-icon-d-arrow-left'"></i>
+        </div>
+      </aside>
+
+      <!-- 主内容区 -->
+      <div class="main-content">
+        <!-- 顶部栏 -->
+        <header class="header">
+          <div class="header-left">
+            <el-breadcrumb separator="/">
+              <el-breadcrumb-item :to="{ path: '/' }">首页</el-breadcrumb-item>
+              <el-breadcrumb-item>知识库</el-breadcrumb-item>
+            </el-breadcrumb>
+          </div>
+          
+          <div class="header-actions">
+            <el-button type="primary" icon="el-icon-plus" @click="handleAddModel">新增车型</el-button>
+            <el-button icon="el-icon-upload">批量导入</el-button>
+            <el-dropdown trigger="click">
+              <div class="header-user">
+                <div class="user-avatar">李</div>
+                <div class="user-info">
+                  <span class="user-name">李明华</span>
+                  <span class="user-role">销售总监</span>
+                </div>
+                <i class="el-icon-caret-bottom"></i>
+              </div>
+              <el-dropdown-menu slot="dropdown">
+                <el-dropdown-item><i class="el-icon-user"></i> 个人中心</el-dropdown-item>
+                <el-dropdown-item><i class="el-icon-setting"></i> 账号设置</el-dropdown-item>
+                <el-dropdown-item divided><i class="el-icon-switch-button"></i> 退出登录</el-dropdown-item>
+              </el-dropdown-menu>
+            </el-dropdown>
+          </div>
+        </header>
+
+        <!-- 内容区 -->
+        <div class="content-wrapper">
+          <div class="knowledge-layout">
+            <!-- 左侧车型树 -->
+            <div class="knowledge-tree">
+              <div style="margin-bottom: 16px;">
+                <el-input
+                  placeholder="搜索车型"
+                  v-model="searchKeyword"
+                  prefix-icon="el-icon-search"
+                  clearable
+                ></el-input>
+              </div>
+              
+              <el-tree
+                :data="carTreeData"
+                :props="treeProps"
+                node-key="id"
+                :default-expand-all="true"
+                :expand-on-click-node="false"
+                :highlight-current="true"
+                @node-click="handleNodeClick"
+              >
+                <span class="tree-node-content" slot-scope="{ node, data }">
+                  <span class="tree-node-info">
+                    <i :class="getNodeIcon(data.level)" :style="{ color: getNodeColor(data.level), marginRight: '8px' }"></i>
+                    <span>{{ node.label }}</span>
+                  </span>
+                  <span v-if="data.count" class="tree-node-count">{{ data.count }}</span>
+                </span>
+              </el-tree>
+            </div>
+
+            <!-- 右侧详情编辑区 -->
+            <div class="knowledge-detail">
+              <el-tabs v-model="activeTab" class="knowledge-detail-tabs">
+                <el-tab-pane label="基础信息" name="basic">
+                  <div style="padding: 20px;">
+                    <el-form :model="basicForm" label-width="120px" size="small">
+                      <div class="form-section">
+                        <div class="form-section-title">基本信息</div>
+                        
+                        <el-row :gutter="20">
+                          <el-col :span="12">
+                            <el-form-item label="品牌名称">
+                              <el-input v-model="basicForm.brandName" placeholder="如：宝马"></el-input>
+                            </el-form-item>
+                          </el-col>
+                          <el-col :span="12">
+                            <el-form-item label="品牌英文">
+                              <el-input v-model="basicForm.brandEn" placeholder="如：BMW"></el-input>
+                            </el-form-item>
+                          </el-col>
+                        </el-row>
+
+                        <el-row :gutter="20">
+                          <el-col :span="12">
+                            <el-form-item label="车系名称">
+                              <el-input v-model="basicForm.seriesName" placeholder="如：3系"></el-input>
+                            </el-form-item>
+                          </el-col>
+                          <el-col :span="12">
+                            <el-form-item label="官方定位">
+                              <el-select v-model="basicForm.positioning" placeholder="请选择" style="width: 100%;">
+                                <el-option label="入门级豪华车" value="entry"></el-option>
+                                <el-option label="中型豪华车" value="mid"></el-option>
+                                <el-option label="中大型豪华车" value="upper"></el-option>
+                                <el-option label="大型豪华车" value="full"></el-option>
+                                <el-option label="SUV" value="suv"></el-option>
+                                <el-option label="新能源" value="ev"></el-option>
+                              </el-select>
+                            </el-form-item>
+                          </el-col>
+                        </el-row>
+
+                        <el-row :gutter="20">
+                          <el-col :span="12">
+                            <el-form-item label="官方指导价">
+                              <el-input v-model="basicForm.price" placeholder="如：29.39-39.89万">
+                                <template slot="append">万起</template>
+                              </el-input>
+                            </el-form-item>
+                          </el-col>
+                          <el-col :span="12">
+                            <el-form-item label="竞争车型">
+                              <el-select v-model="basicForm.competitors" multiple placeholder="请选择" style="width: 100%;">
+                                <el-option label="奔驰C级" value="benz-c"></el-option>
+                                <el-option label="奥迪A4L" value="audi-a4"></el-option>
+                                <el-option label="特斯拉Model 3" value="tesla-m3"></el-option>
+                              </el-select>
+                            </el-form-item>
+                          </el-col>
+                        </el-row>
+
+                        <el-form-item label="品牌标语">
+                          <el-input v-model="basicForm.slogan" placeholder="如： BMW 3系，驾驶者之车"></el-input>
+                        </el-form-item>
+
+                        <el-form-item label="车型简介">
+                          <el-input type="textarea" v-model="basicForm.intro" :rows="3" placeholder="请输入车型简介"></el-input>
+                        </el-form-item>
+                      </div>
+
+                      <div class="form-section">
+                        <div class="form-section-title">外观内饰</div>
+                        
+                        <el-form-item label="外观颜色">
+                          <el-tag
+                            v-for="color in basicForm.exteriorColors"
+                            :key="color"
+                            closable
+                            style="margin-right: 8px; margin-bottom: 8px;"
+                          >
+                            {{ color }}
+                          </el-tag>
+                          <el-input
+                            class="input-new-tag"
+                            v-if="inputVisible"
+                            v-model="newColor"
+                            ref="saveColorInput"
+                            size="small"
+                            @keyup.enter.native="addColor"
+                            @blur="addColor"
+                            style="width: 100px;"
+                          ></el-input>
+                          <el-button v-else size="small" @click="showColorInput">+ 新增</el-button>
+                        </el-form-item>
+
+                        <el-form-item label="内饰颜色">
+                          <el-tag
+                            v-for="color in basicForm.interiorColors"
+                            :key="color"
+                            closable
+                            style="margin-right: 8px; margin-bottom: 8px;"
+                          >
+                            {{ color }}
+                          </el-tag>
+                          <el-input
+                            class="input-new-tag"
+                            v-if="interiorInputVisible"
+                            v-model="newInteriorColor"
+                            ref="saveInteriorInput"
+                            size="small"
+                            @keyup.enter.native="addInteriorColor"
+                            @blur="addInteriorColor"
+                            style="width: 100px;"
+                          ></el-input>
+                          <el-button v-else size="small" @click="showInteriorInput">+ 新增</el-button>
+                        </el-form-item>
+                      </div>
+
+                      <div style="text-align: right; margin-top: 24px;">
+                        <el-button @click="handleReset">重置</el-button>
+                        <el-button type="primary" @click="handleSaveBasic">保存</el-button>
+                      </div>
+                    </el-form>
+                  </div>
+                </el-tab-pane>
+
+                <el-tab-pane label="核心卖点" name="sellingPoints">
+                  <div style="padding: 20px;">
+                    <div style="margin-bottom: 20px;">
+                      <el-button type="primary" icon="el-icon-plus" @click="handleAddAdvantage">新增卖点</el-button>
+                      <span style="margin-left: 16px; color: #909399; font-size: 13px;">
+                        已配置 {{ advantages.length }} 个核心卖点
+                      </span>
+                    </div>
+
+                    <div v-for="(adv, index) in advantages" :key="index" class="advantage-item">
+                      <div class="advantage-icon" :style="{ background: adv.bgColor }">
+                        {{ adv.icon }}
+                      </div>
+                      <div class="advantage-content">
+                        <div class="advantage-title">{{ adv.title }}</div>
+                        <div class="advantage-desc">{{ adv.description }}</div>
+                      </div>
+                      <div>
+                        <el-button type="text" icon="el-icon-edit" @click="handleEditAdvantage(adv)"></el-button>
+                        <el-button type="text" icon="el-icon-delete" style="color: #F56C6C;" @click="handleDeleteAdvantage(index)"></el-button>
+                      </div>
+                    </div>
+
+                    <el-empty v-if="advantages.length === 0" description="暂无核心卖点，请点击上方按钮添加"></el-empty>
+                  </div>
+                </el-tab-pane>
+
+                <el-tab-pane label="参数配置" name="specs">
+                  <div style="padding: 20px;">
+                    <el-form :model="specsForm" label-width="120px" size="small">
+                      <div class="form-section">
+                        <div class="form-section-title">车身参数</div>
+                        
+                        <el-row :gutter="20">
+                          <el-col :span="8">
+                            <el-form-item label="长(mm)">
+                              <el-input-number v-model="specsForm.length" :min="0" :max="9999" style="width: 100%;"></el-input-number>
+                            </el-form-item>
+                          </el-col>
+                          <el-col :span="8">
+                            <el-form-item label="宽(mm)">
+                              <el-input-number v-model="specsForm.width" :min="0" :max="9999" style="width: 100%;"></el-input-number>
+                            </el-form-item>
+                          </el-col>
+                          <el-col :span="8">
+                            <el-form-item label="高(mm)">
+                              <el-input-number v-model="specsForm.height" :min="0" :max="9999" style="width: 100%;"></el-input-number>
+                            </el-form-item>
+                          </el-col>
+                        </el-row>
+
+                        <el-row :gutter="20">
+                          <el-col :span="8">
+                            <el-form-item label="轴距(mm)">
+                              <el-input-number v-model="specsForm.wheelbase" :min="0" :max="9999" style="width: 100%;"></el-input-number>
+                            </el-form-item>
+                          </el-col>
+                          <el-col :span="8">
+                            <el-form-item label="整备质量(kg)">
+                              <el-input-number v-model="specsForm.weight" :min="0" :max="9999" style="width: 100%;"></el-input-number>
+                            </el-form-item>
+                          </el-col>
+                          <el-col :span="8">
+                            <el-form-item label="油箱容积(L)">
+                              <el-input-number v-model="specsForm.fuelTank" :min="0" :max="200" style="width: 100%;"></el-input-number>
+                            </el-form-item>
+                          </el-col>
+                        </el-row>
+                      </div>
+
+                      <div class="form-section">
+                        <div class="form-section-title">动力参数</div>
+                        
+                        <el-row :gutter="20">
+                          <el-col :span="8">
+                            <el-form-item label="发动机">
+                              <el-input v-model="specsForm.engine" placeholder="如：2.0T L4"></el-input>
+                            </el-form-item>
+                          </el-col>
+                          <el-col :span="8">
+                            <el-form-item label="最大功率(kW)">
+                              <el-input-number v-model="specsForm.power" :min="0" :max="999" style="width: 100%;"></el-input-number>
+                            </el-form-item>
+                          </el-col>
+                          <el-col :span="8">
+                            <el-form-item label="峰值扭矩(N·m)">
+                              <el-input-number v-model="specsForm.torque" :min="0" :max="999" style="width: 100%;"></el-input-number>
+                            </el-form-item>
+                          </el-col>
+                        </el-row>
+
+                        <el-row :gutter="20">
+                          <el-col :span="8">
+                            <el-form-item label="变速箱">
+                              <el-select v-model="specsForm.transmission" style="width: 100%;">
+                                <el-option label="8AT" value="8at"></el-option>
+                                <el-option label="7DCT" value="7dct"></el-option>
+                                <el-option label="CVT" value="cvt"></el-option>
+                              </el-select>
+                            </el-form-item>
+                          </el-col>
+                          <el-col :span="8">
+                            <el-form-item label="百公里加速">
+                              <el-input v-model="specsForm.acceleration" placeholder="如：6.2">
+                                <template slot="append">秒</template>
+                              </el-input>
+                            </el-form-item>
+                          </el-col>
+                          <el-col :span="8">
+                            <el-form-item label="最高车速">
+                              <el-input v-model="specsForm.maxSpeed" placeholder="如：250">
+                                <template slot="append">km/h</template>
+                              </el-input>
+                            </el-form-item>
+                          </el-col>
+                        </el-row>
+                      </div>
+
+                      <div class="form-section">
+                        <div class="form-section-title">油耗/能耗</div>
+                        
+                        <el-row :gutter="20">
+                          <el-col :span="12">
+                            <el-form-item label="官方油耗">
+                              <el-input v-model="specsForm.fuelConsumption" placeholder="如：7.3">
+                                <template slot="append">L/100km</template>
+                              </el-input>
+                            </el-form-item>
+                          </el-col>
+                          <el-col :span="12">
+                            <el-form-item label="排放标准">
+                              <el-select v-model="specsForm.emission" style="width: 100%;">
+                                <el-option label="国VI B" value="guo6b"></el-option>
+                                <el-option label="国VI A" value="guo6a"></el-option>
+                              </el-select>
+                            </el-form-item>
+                          </el-col>
+                        </el-row>
+                      </div>
+
+                      <div style="text-align: right; margin-top: 24px;">
+                        <el-button @click="handleResetSpecs">重置</el-button>
+                        <el-button type="primary" @click="handleSaveSpecs">保存</el-button>
+                      </div>
+                    </el-form>
+                  </div>
+                </el-tab-pane>
+
+                <el-tab-pane label="优惠政策" name="policies">
+                  <div style="padding: 20px;">
+                    <div style="margin-bottom: 20px;">
+                      <el-button type="primary" icon="el-icon-plus" @click="handleAddPolicy">新增政策</el-button>
+                    </div>
+
+                    <el-table :data="policies" border style="width: 100%">
+                      <el-table-column prop="type" label="优惠类型" width="120">
+                        <template slot-scope="scope">
+                          <el-tag :type="getPolicyType(scope.row.type)">{{ scope.row.typeName }}</el-tag>
+                        </template>
+                      </el-table-column>
+                      <el-table-column prop="content" label="优惠内容"></el-table-column>
+                      <el-table-column prop="validity" label="有效期" width="120"></el-table-column>
+                      <el-table-column label="状态" width="80">
+                        <template slot-scope="scope">
+                          <el-switch v-model="scope.row.active"></el-switch>
+                        </template>
+                      </el-table-column>
+                      <el-table-column label="操作" width="120">
+                        <template slot-scope="scope">
+                          <el-button type="text" @click="handleEditPolicy(scope.row)">编辑</el-button>
+                          <el-button type="text" style="color: #F56C6C;" @click="handleDeletePolicy(scope.$index)">删除</el-button>
+                        </template>
+                      </el-table-column>
+                    </el-table>
+
+                    <el-empty v-if="policies.length === 0" description="暂无优惠政策"></el-empty>
+                  </div>
+                </el-tab-pane>
+              </el-tabs>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 新增/编辑卖点弹窗 -->
+    <el-dialog :title="advantageDialogTitle" :visible.sync="advantageDialogVisible" width="500px">
+      <el-form :model="advantageForm" label-width="100px">
+        <el-form-item label="卖点图标">
+          <el-input v-model="advantageForm.icon" placeholder="请输入emoji图标" style="width: 100px;"></el-input>
+          <span style="margin-left: 12px; font-size: 24px;">{{ advantageForm.icon || '✨' }}</span>
+        </el-form-item>
+        <el-form-item label="卖点标题">
+          <el-input v-model="advantageForm.title" placeholder="如：强劲动力"></el-input>
+        </el-form-item>
+        <el-form-item label="卖点描述">
+          <el-input type="textarea" v-model="advantageForm.description" :rows="3" placeholder="请输入卖点详细描述"></el-input>
+        </el-form-item>
+      </el-form>
+      <span slot="footer" class="dialog-footer">
+        <el-button @click="advantageDialogVisible = false">取 消</el-button>
+        <el-button type="primary" @click="handleSaveAdvantage">确 定</el-button>
+      </span>
+    </el-dialog>
+
+    <!-- 新增/编辑政策弹窗 -->
+    <el-dialog :title="policyDialogTitle" :visible.sync="policyDialogVisible" width="500px">
+      <el-form :model="policyForm" label-width="100px">
+        <el-form-item label="优惠类型">
+          <el-select v-model="policyForm.type" placeholder="请选择" style="width: 100%;">
+            <el-option label="现金优惠" value="cash"></el-option>
+            <el-option label="置换补贴" value="trade"></el-option>
+            <el-option label="金融方案" value="finance"></el-option>
+            <el-option label="礼品赠送" value="gift"></el-option>
+            <el-option label="保险优惠" value="insurance"></el-option>
+          </el-select>
+        </el-form-item>
+        <el-form-item label="优惠内容">
+          <el-input type="textarea" v-model="policyForm.content" :rows="3" placeholder="请输入优惠内容"></el-input>
+        </el-form-item>
+        <el-form-item label="有效期">
+          <el-date-picker
+            v-model="policyForm.validity"
+            type="daterange"
+            range-separator="至"
+            start-placeholder="开始日期"
+            end-placeholder="结束日期"
+            style="width: 100%;"
+          ></el-date-picker>
+        </el-form-item>
+      </el-form>
+      <span slot="footer" class="dialog-footer">
+        <el-button @click="policyDialogVisible = false">取 消</el-button>
+        <el-button type="primary" @click="handleSavePolicy">确 定</el-button>
+      </span>
+    </el-dialog>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/vue@2.7.14/dist/vue.min.js"></script>
+  <script src="https://unpkg.com/element-ui/lib/index.js"></script>
+  <script>
+    new Vue({
+      el: '#app',
+      data() {
+        return {
+          sidebarCollapsed: false,
+          searchKeyword: '',
+          activeTab: 'basic',
+          treeProps: {
+            children: 'children',
+            label: 'label'
+          },
+          carTreeData: [
+            {
+              id: 1,
+              label: '宝马 BMW',
+              level: 1,
+              count: 8,
+              children: [
+                { id: 11, label: '3系', level: 2, count: 5, children: [
+                  { id: 111, label: '320i M运动套装', level: 3 },
+                  { id: 112, label: '325i M运动曜夜套装', level: 3 },
+                  { id: 113, label: '330i 曜夜版', level: 3 }
+                ]},
+                { id: 12, label: '5系', level: 2, count: 3 }
+              ]
+            },
+            {
+              id: 2,
+              label: '奔驰 Mercedes-Benz',
+              level: 1,
+              count: 6,
+              children: [
+                { id: 21, label: 'C级', level: 2, count: 4 },
+                { id: 22, label: 'E级', level: 2, count: 2 }
+              ]
+            },
+            {
+              id: 3,
+              label: '奥迪 Audi',
+              level: 1,
+              count: 5,
+              children: [
+                { id: 31, label: 'A4L', level: 2, count: 3 },
+                { id: 32, label: 'A6L', level: 2, count: 2 }
+              ]
+            },
+            {
+              id: 4,
+              label: '特斯拉 Tesla',
+              level: 1,
+              count: 3,
+              children: [
+                { id: 41, label: 'Model 3', level: 2 },
+                { id: 42, label: 'Model Y', level: 2 }
+              ]
+            },
+            {
+              id: 5,
+              label: '比亚迪 BYD',
+              level: 1,
+              count: 4,
+              children: [
+                { id: 51, label: '汉 EV', level: 2 },
+                { id: 52, label: '唐 DM', level: 2 }
+              ]
+            }
+          ],
+          basicForm: {
+            brandName: '宝马',
+            brandEn: 'BMW',
+            seriesName: '3系',
+            positioning: '中型豪华车',
+            price: '29.39-39.89',
+            competitors: [],
+            slogan: 'BMW 3系，驾驶者之车',
+            intro: 'BMW 3系是宝马集团最新一代轿车，是完美操控和卓越品质的代名词...',
+            exteriorColors: ['矿石白', '炭黑色', '海岸蓝', '摩登灰'],
+            interiorColors: ['火山红', '干邑色', '黑色']
+          },
+          inputVisible: false,
+          newColor: '',
+          interiorInputVisible: false,
+          newInteriorColor: '',
+          advantages: [
+            { icon: '⚡', title: '澎湃动力', description: '2.0T涡轮增压发动机，最大功率190kW，峰值扭矩400N·m，0-100km/h仅需6.2秒', bgColor: 'rgba(64, 158, 255, 0.1)' },
+            { icon: '🎨', title: '运动美学', description: 'M运动曜夜套装，熏黑双肾进气格栅，19英寸运动轮毂，彰显运动基因', bgColor: 'rgba(230, 162, 60, 0.1)' },
+            { icon: '🤖', title: '智能互联', description: '12.3英寸全液晶仪表盘+10.25英寸中控屏，第七代iDrive系统，支持OTA升级', bgColor: 'rgba(103, 194, 58, 0.1)' },
+            { icon: '🛡️', title: '安全守护', description: '主动刹车辅助、车道偏离预警、盲点监测等驾驶辅助系统，全方位守护出行安全', bgColor: 'rgba(245, 108, 108, 0.1)' }
+          ],
+          advantageDialogVisible: false,
+          advantageDialogTitle: '新增卖点',
+          advantageForm: {
+            icon: '✨',
+            title: '',
+            description: ''
+          },
+          specsForm: {
+            length: 4829,
+            width: 1827,
+            height: 1463,
+            wheelbase: 2961,
+            weight: 1610,
+            fuelTank: 59,
+            engine: '2.0T L4',
+            power: 190,
+            torque: 400,
+            transmission: '8at',
+            acceleration: '6.2',
+            maxSpeed: '250',
+            fuelConsumption: '7.3',
+            emission: 'guo6b'
+          },
+          policies: [
+            { type: 'cash', typeName: '现金优惠', content: '综合优惠最高5万元', validity: '2024.01.01-2024.03.31', active: true },
+            { type: 'trade', typeName: '置换补贴', content: '本品置换补贴1.5万，异品置换1万', validity: '2024.01.01-2024.03.31', active: true },
+            { type: 'finance', typeName: '金融方案', content: '悦享金融方案，利率低至2.88%', validity: '长期有效', active: true },
+            { type: 'gift', typeName: '礼品赠送', content: '购车即送原厂脚垫、后备箱垫', validity: '本月内购车', active: false }
+          ],
+          policyDialogVisible: false,
+          policyDialogTitle: '新增政策',
+          policyForm: {
+            type: '',
+            content: '',
+            validity: ''
+          }
+        }
+      },
+      methods: {
+        goTo(url) {
+          window.location.href = url;
+        },
+        getNodeIcon(level) {
+          const icons = {
+            1: 'el-icon-office-building',
+            2: 'el-icon-truck',
+            3: 'el-icon-position'
+          };
+          return icons[level] || 'el-icon-document';
+        },
+        getNodeColor(level) {
+          const colors = {
+            1: '#409EFF',
+            2: '#67C23A',
+            3: '#E6A23C'
+          };
+          return colors[level] || '#909399';
+        },
+        handleNodeClick(data) {
+          if (data.level === 3) {
+            this.basicForm.brandName = data.label.split(' ')[0];
+            this.basicForm.seriesName = data.label.split(' ')[1] || '';
+            this.$message.info('已加载：' + data.label);
+          }
+        },
+        showColorInput() {
+          this.inputVisible = true;
+          this.$nextTick(() => {
+            this.$refs.saveColorInput.$refs.input.focus();
+          });
+        },
+        addColor() {
+          if (this.newColor) {
+            this.basicForm.exteriorColors.push(this.newColor);
+            this.newColor = '';
+          }
+          this.inputVisible = false;
+        },
+        showInteriorInput() {
+          this.interiorInputVisible = true;
+          this.$nextTick(() => {
+            this.$refs.saveInteriorInput.$refs.input.focus();
+          });
+        },
+        addInteriorColor() {
+          if (this.newInteriorColor) {
+            this.basicForm.interiorColors.push(this.newInteriorColor);
+            this.newInteriorColor = '';
+          }
+          this.interiorInputVisible = false;
+        },
+        handleReset() {
+          this.$message.info('已重置表单');
+        },
+        handleSaveBasic() {
+          this.$message.success('基础信息已保存');
+        },
+        handleAddModel() {
+          this.$message.info('新增车型功能');
+        },
+        handleAddAdvantage() {
+          this.advantageDialogTitle = '新增卖点';
+          this.advantageForm = { icon: '✨', title: '', description: '' };
+          this.advantageDialogVisible = true;
+        },
+        handleEditAdvantage(adv) {
+          this.advantageDialogTitle = '编辑卖点';
+          this.advantageForm = { ...adv };
+          this.advantageDialogVisible = true;
+        },
+        handleSaveAdvantage() {
+          if (this.advantageForm.title) {
+            this.$message.success('卖点已保存');
+            this.advantageDialogVisible = false;
+          }
+        },
+        handleDeleteAdvantage(index) {
+          this.$confirm('确定要删除此卖点吗？', '提示', {
+            confirmButtonText: '确定',
+            cancelButtonText: '取消',
+            type: 'warning'
+          }).then(() => {
+            this.advantages.splice(index, 1);
+            this.$message.success('卖点已删除');
+          }).catch(() => {});
+        },
+        handleResetSpecs() {
+          this.$message.info('参数已重置');
+        },
+        handleSaveSpecs() {
+          this.$message.success('参数配置已保存');
+        },
+        getPolicyType(type) {
+          const types = {
+            'cash': 'danger',
+            'trade': 'warning',
+            'finance': 'success',
+            'gift': 'primary',
+            'insurance': 'info'
+          };
+          return types[type] || 'info';
+        },
+        handleAddPolicy() {
+          this.policyDialogTitle = '新增政策';
+          this.policyForm = { type: '', content: '', validity: '' };
+          this.policyDialogVisible = true;
+        },
+        handleEditPolicy(policy) {
+          this.policyDialogTitle = '编辑政策';
+          this.policyForm = { ...policy };
+          this.policyDialogVisible = true;
+        },
+        handleSavePolicy() {
+          this.$message.success('政策已保存');
+          this.policyDialogVisible = false;
+        },
+        handleDeletePolicy(index) {
+          this.$confirm('确定要删除此政策吗？', '提示', {
+            confirmButtonText: '确定',
+            cancelButtonText: '取消',
+            type: 'warning'
+          }).then(() => {
+            this.policies.splice(index, 1);
+            this.$message.success('政策已删除');
+          }).catch(() => {});
+        }
+      }
+    });
+  </script>
+</body>
+</html>

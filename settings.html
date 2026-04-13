@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>系统设置与权限管理 - NexaCore 4S 智能口播脚本生成系统</title>
+  <link rel="stylesheet" href="https://unpkg.com/element-ui/lib/theme-chalk/index.css">
+  <link rel="stylesheet" href="assets/style.css">
+  <style>
+    .settings-menu .el-menu-item {
+      height: 44px;
+      line-height: 44px;
+    }
+    .settings-menu .el-menu-item.is-active {
+      background: rgba(64, 158, 255, 0.1);
+      border-right: 3px solid #409EFF;
+    }
+    .permission-tree-node {
+      padding: 8px 0;
+    }
+    .permission-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+    }
+    .api-key-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px;
+      background: #f9f9f9;
+      border-radius: 8px;
+      margin-bottom: 12px;
+    }
+    .api-key-info {
+      flex: 1;
+    }
+    .api-key-name {
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    .api-key-meta {
+      font-size: 12px;
+      color: #909399;
+    }
+    .api-stat-card {
+      text-align: center;
+      padding: 20px;
+    }
+    .api-stat-value {
+      font-size: 28px;
+      font-weight: 700;
+      color: #409EFF;
+    }
+    .api-stat-label {
+      color: #909399;
+      font-size: 14px;
+      margin-top: 4px;
+    }
+    .store-card {
+      display: flex;
+      align-items: center;
+      padding: 20px;
+      border: 1px solid #ebeef5;
+      border-radius: 8px;
+      margin-bottom: 16px;
+    }
+    .store-logo {
+      width: 60px;
+      height: 60px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 28px;
+      margin-right: 16px;
+    }
+    .store-info {
+      flex: 1;
+    }
+    .store-name {
+      font-weight: 600;
+      font-size: 16px;
+      margin-bottom: 4px;
+    }
+    .store-meta {
+      font-size: 13px;
+      color: #909399;
+    }
+    .sensitive-word-tag {
+      margin-bottom: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div class="main-layout">
+      <!-- 侧边栏 -->
+      <aside class="sidebar" :class="{ collapsed: sidebarCollapsed }">
+        <div class="sidebar-logo">
+          <span>🚗</span>
+          <span>NexaCore 4S</span>
+        </div>
+        
+        <el-menu 
+          default-active="6" 
+          class="sidebar-menu" 
+          background-color="#304156"
+          text-color="#bfcbd9"
+          active-text-color="#fff"
+        >
+          <el-menu-item index="1" @click="goTo('dashboard.html')">
+            <i class="el-icon-s-home"></i>
+            <span slot="title">控制台</span>
+          </el-menu-item>
+          <el-menu-item index="2" @click="goTo('generate.html')">
+            <i class="el-icon-edit"></i>
+            <span slot="title">智能生成</span>
+          </el-menu-item>
+          <el-menu-item index="3" @click="goTo('templates.html')">
+            <i class="el-icon-document"></i>
+            <span slot="title">模板管理</span>
+          </el-menu-item>
+          <el-menu-item index="4" @click="goTo('knowledge.html')">
+            <i class="el-icon-notebook-2"></i>
+            <span slot="title">知识库</span>
+          </el-menu-item>
+          <el-menu-item index="5" @click="goTo('history.html')">
+            <i class="el-icon-time"></i>
+            <span slot="title">历史记录</span>
+          </el-menu-item>
+          <el-menu-item index="6" @click="goTo('settings.html')">
+            <i class="el-icon-setting"></i>
+            <span slot="title">系统设置</span>
+          </el-menu-item>
+        </el-menu>
+
+        <div class="sidebar-toggle" @click="sidebarCollapsed = !sidebarCollapsed">
+          <i :class="sidebarCollapsed ? 'el-icon-d-arrow-right' : 'el-icon-d-arrow-left'"></i>
+        </div>
+      </aside>
+
+      <!-- 主内容区 -->
+      <div class="main-content">
+        <!-- 顶部栏 -->
+        <header class="header">
+          <div class="header-left">
+            <el-breadcrumb separator="/">
+              <el-breadcrumb-item :to="{ path: '/' }">首页</el-breadcrumb-item>
+              <el-breadcrumb-item>系统设置</el-breadcrumb-item>
+            </el-breadcrumb>
+          </div>
+          
+          <div class="header-actions">
+            <el-dropdown trigger="click">
+              <div class="header-user">
+                <div class="user-avatar">李</div>
+                <div class="user-info">
+                  <span class="user-name">李明华</span>
+                  <span class="user-role">销售总监</span>
+                </div>
+                <i class="el-icon-caret-bottom"></i>
+              </div>
+              <el-dropdown-menu slot="dropdown">
+                <el-dropdown-item><i class="el-icon-user"></i> 个人中心</el-dropdown-item>
+                <el-dropdown-item><i class="el-icon-setting"></i> 账号设置</el-dropdown-item>
+                <el-dropdown-item divided><i class="el-icon-switch-button"></i> 退出登录</el-dropdown-item>
+              </el-dropdown-menu>
+            </el-dropdown>
+          </div>
+        </header>
+
+        <!-- 内容区 -->
+        <div class="content-wrapper">
+          <div class="settings-layout">
+            <!-- 左侧菜单 -->
+            <div class="settings-menu">
+              <el-menu 
+                :default-active="activeMenu" 
+                class="settings-menu"
+                @select="handleMenuSelect"
+              >
+                <el-menu-item index="account">
+                  <i class="el-icon-user"></i>
+                  <span slot="title">账号管理</span>
+                </el-menu-item>
+                <el-menu-item index="role">
+                  <i class="el-icon-s-check"></i>
+                  <span slot="title">角色权限</span>
+                </el-menu-item>
+                <el-menu-item index="store">
+                  <i class="el-icon-office-building"></i>
+                  <span slot="title">门店管理</span>
+                </el-menu-item>
+                <el-menu-item index="compliance">
+                  <i class="el-icon-warning"></i>
+                  <span slot="title">合规设置</span>
+                </el-menu-item>
+                <el-menu-item index="api">
+                  <i class="el-icon-guide"></i>
+                  <span slot="title">API接口</span>
+                </el-menu-item>
+              </el-menu>
+            </div>
+
+            <!-- 右侧内容区 -->
+            <div class="settings-content">
+              <!-- 账号管理 -->
+              <div v-show="activeMenu === 'account'">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                  <h3 style="margin: 0;">账号管理</h3>
+                  <el-button type="primary" icon="el-icon-plus" @click="handleAddAccount">新增账号</el-button>
+                </div>
+
+                <el-table :data="accounts" border style="width: 100%">
+                  <el-table-column prop="username" label="用户名" width="120"></el-table-column>
+                  <el-table-column prop="name" label="姓名" width="100"></el-table-column>
+                  <el-table-column prop="role" label="角色" width="100">
+                    <template slot-scope="scope">
+                      <el-tag size="mini" :type="getRoleType(scope.row.role)">{{ scope.row.roleName }}</el-tag>
+                    </template>
+                  </el-table-column>
+                  <el-table-column prop="store" label="所属门店" width="140"></el-table-column>
+                  <el-table-column prop="phone" label="手机号" width="120"></el-table-column>
+                  <el-table-column prop="email" label="邮箱"></el-table-column>
+                  <el-table-column prop="status" label="状态" width="80">
+                    <template slot-scope="scope">
+                      <el-switch v-model="scope.row.status" active-text="" inactive-text=""></el-switch>
+                    </template>
+                  </el-table-column>
+                  <el-table-column label="操作" width="150">
+                    <template slot-scope="scope">
+                      <el-button type="text" @click="handleEditAccount(scope.row)">编辑</el-button>
+                      <el-button type="text" @click="handleResetPwd(scope.row)">重置密码</el-button>
+                      <el-button type="text" style="color: #F56C6C;" @click="handleDeleteAccount(scope.row)">删除</el-button>
+                    </template>
+                  </el-table-column>
+                </el-table>
+              </div>
+
+              <!-- 角色权限 -->
+              <div v-show="activeMenu === 'role'">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                  <h3 style="margin: 0;">角色权限</h3>
+                  <el-button type="primary" icon="el-icon-plus" @click="handleAddRole">新增角色</el-button>
+                </div>
+
+                <el-row :gutter="20">
+                  <el-col :span="8">
+                    <el-card shadow="hover">
+                      <div slot="header" style="font-weight: 600;">角色列表</div>
+                      <div 
+                        v-for="(role, index) in roles" 
+                        :key="index"
+                        :class="['role-item', { active: selectedRole === role.id }]"
+                        @click="selectedRole = role.id"
+                      >
+                        <div style="display: flex; align-items: center; justify-content: space-between;">
+                          <div>
+                            <div style="font-weight: 500;">{{ role.name }}</div>
+                            <div style="font-size: 12px; color: #909399;">{{ role.desc }}</div>
+                          </div>
+                          <el-tag size="mini" :type="getRoleType(role.id)">{{ role.userCount }}人</el-tag>
+                        </div>
+                      </div>
+                    </el-card>
+                  </el-col>
+                  <el-col :span="16">
+                    <el-card shadow="hover">
+                      <div slot="header" style="font-weight: 600;">权限配置 - {{ getRoleName(selectedRole) }}</div>
+                      
+                      <div class="permission-group">
+                        <div class="permission-group-title"><i class="el-icon-edit"></i> 脚本生成</div>
+                        <el-checkbox-group v-model="permissions.script">
+                          <el-checkbox label="create">创建脚本</el-checkbox>
+                          <el-checkbox label="edit">编辑脚本</el-checkbox>
+                          <el-checkbox label="delete">删除脚本</el-checkbox>
+                          <el-checkbox label="export">导出脚本</el-checkbox>
+                        </el-checkbox-group>
+                      </div>
+
+                      <div class="permission-group">
+                        <div class="permission-group-title"><i class="el-icon-document"></i> 模板管理</div>
+                        <el-checkbox-group v-model="permissions.template">
+                          <el-checkbox label="view">查看模板</el-checkbox>
+                          <el-checkbox label="create">创建模板</el-checkbox>
+                          <el-checkbox label="edit">编辑模板</el-checkbox>
+                          <el-checkbox label="delete">删除模板</el-checkbox>
+                        </el-checkbox-group>
+                      </div>
+
+                      <div class="permission-group">
+                        <div class="permission-group-title"><i class="el-icon-notebook-2"></i> 知识库</div>
+                        <el-checkbox-group v-model="permissions.knowledge">
+                          <el-checkbox label="view">查看知识</el-checkbox>
+                          <el-checkbox label="edit">编辑知识</el-checkbox>
+                          <el-checkbox label="import">批量导入</el-checkbox>
+                        </el-checkbox-group>
+                      </div>
+
+                      <div class="permission-group">
+                        <div class="permission-group-title"><i class="el-icon-setting"></i> 系统设置</div>
+                        <el-checkbox-group v-model="permissions.system">
+                          <el-checkbox label="account">账号管理</el-checkbox>
+                          <el-checkbox label="role">角色权限</el-checkbox>
+                          <el-checkbox label="store">门店管理</el-checkbox>
+                          <el-checkbox label="api">API配置</el-checkbox>
+                        </el-checkbox-group>
+                      </div>
+
+                      <div style="text-align: right; margin-top: 20px;">
+                        <el-button @click="handleResetPermissions">重置</el-button>
+                        <el-button type="primary" @click="handleSavePermissions">保存配置</el-button>
+                      </div>
+                    </el-card>
+                  </el-col>
+                </el-row>
+              </div>
+
+              <!-- 门店管理 -->
+              <div v-show="activeMenu === 'store'">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                  <h3 style="margin: 0;">门店管理</h3>
+                  <el-button type="primary" icon="el-icon-plus" @click="handleAddStore">新增门店</el-button>
+                </div>
+
+                <div v-for="(store, index) in stores" :key="index" class="store-card">
+                  <div class="store-logo">{{ store.icon }}</div>
+                  <div class="store-info">
+                    <div class="store-name">{{ store.name }}</div>
+                    <div class="store-meta">
+                      {{ store.address }} · {{ store.manager }} · {{ store.phone }}
+                    </div>
+                    <div style="margin-top: 8px;">
+                      <el-tag size="mini" type="success">{{ store.accounts }} 个账号</el-tag>
+                      <el-tag size="mini" type="primary">{{ store.scripts }} 条脚本</el-tag>
+                    </div>
+                  </div>
+                  <div>
+                    <el-button type="text" @click="handleEditStore(store)">编辑</el-button>
+                    <el-button type="text" @click="handleStoreStats(store)">数据统计</el-button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 合规设置 -->
+              <div v-show="activeMenu === 'compliance'">
+                <h3 style="margin: 0 0 20px 0;">合规设置</h3>
+
+                <el-card shadow="hover" style="margin-bottom: 20px;">
+                  <div slot="header" style="font-weight: 600;">
+                    <i class="el-icon-warning" style="color: #E6A23C; margin-right: 8px;"></i>
+                    敏感词过滤
+                  </div>
+                  
+                  <div style="margin-bottom: 16px;">
+                    <span style="color: #606266; margin-right: 16px;">自动过滤</span>
+                    <el-switch v-model="compliance.autoFilter" active-text="开启" inactive-text="关闭"></el-switch>
+                  </div>
+
+                  <div style="margin-bottom: 16px;">
+                    <span style="color: #606266; margin-right: 16px;">提示警告</span>
+                    <el-switch v-model="compliance.warning" active-text="开启" inactive-text="关闭"></el-switch>
+                  </div>
+
+                  <div>
+                    <div style="color: #606266; margin-bottom: 12px;">敏感词库</div>
+                    <div class="tag-group">
+                      <el-tag
+                        v-for="word in compliance.sensitiveWords"
+                        :key="word"
+                        closable
+                        class="sensitive-word-tag"
+                        type="danger"
+                        @close="handleRemoveSensitiveWord(word)"
+                      >
+                        {{ word }}
+                      </el-tag>
+                      <el-input
+                        v-if="newSensitiveWordVisible"
+                        v-model="newSensitiveWord"
+                        size="small"
+                        @keyup.enter.native="handleAddSensitiveWord"
+                        @blur="handleAddSensitiveWord"
+                        style="width: 100px;"
+                      ></el-input>
+                      <el-button v-else size="small" @click="showNewSensitiveWordInput">+ 添加</el-button>
+                    </div>
+                  </div>
+                </el-card>
+
+                <el-card shadow="hover" style="margin-bottom: 20px;">
+                  <div slot="header" style="font-weight: 600;">
+                    <i class="el-icon-document" style="color: #409EFF; margin-right: 8px;"></i>
+                    合规规则
+                  </div>
+
+                  <el-form label-width="120px">
+                    <el-form-item label="最低时长限制">
+                      <el-input-number v-model="compliance.minDuration" :min="0" :max="300"></el-input-number>
+                      <span style="margin-left: 8px; color: #909399;">秒</span>
+                    </el-form-item>
+                    <el-form-item label="最高时长限制">
+                      <el-input-number v-model="compliance.maxDuration" :min="0" :max="600"></el-input-number>
+                      <span style="margin-left: 8px; color: #909399;">秒</span>
+                    </el-form-item>
+                    <el-form-item label="禁止内容">
+                      <el-checkbox-group v-model="compliance.forbiddenContent">
+                        <el-checkbox label="compete">贬低竞品</el-checkbox>
+                        <el-checkbox label="false">虚假宣传</el-checkbox>
+                        <el-checkbox label="price">价格承诺</el-checkbox>
+                        <el-checkbox label="absolute">绝对化用语</el-checkbox>
+                      </el-checkbox-group>
+                    </el-form-item>
+                  </el-form>
+
+                  <div style="text-align: right;">
+                    <el-button type="primary" @click="handleSaveCompliance">保存设置</el-button>
+                  </div>
+                </el-card>
+              </div>
+
+              <!-- API接口 -->
+              <div v-show="activeMenu === 'api'">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                  <h3 style="margin: 0;">API接口配置</h3>
+                  <el-button type="primary" icon="el-icon-plus" @click="handleCreateApiKey">创建密钥</el-button>
+                </div>
+
+                <el-row :gutter="20" style="margin-bottom: 20px;">
+                  <el-col :span="6">
+                    <el-card shadow="hover" class="api-stat-card">
+                      <div class="api-stat-value">128,456</div>
+                      <div class="api-stat-label">今日调用次数</div>
+                    </el-card>
+                  </el-col>
+                  <el-col :span="6">
+                    <el-card shadow="hover" class="api-stat-card">
+                      <div class="api-stat-value" style="color: #67C23A;">99.8%</div>
+                      <div class="api-stat-label">可用率</div>
+                    </el-card>
+                  </el-col>
+                  <el-col :span="6">
+                    <el-card shadow="hover" class="api-stat-card">
+                      <div class="api-stat-value" style="color: #E6A23C;">245ms</div>
+                      <div class="api-stat-label">平均响应时间</div>
+                    </el-card>
+                  </el-col>
+                  <el-col :span="6">
+                    <el-card shadow="hover" class="api-stat-card">
+                      <div class="api-stat-value">5</div>
+                      <div class="api-stat-label">有效密钥数</div>
+                    </el-card>
+                  </el-col>
+                </el-row>
+
+                <el-card shadow="hover">
+                  <div slot="header" style="font-weight: 600;">API密钥列表</div>
+
+                  <div v-for="(key, index) in apiKeys" :key="index" class="api-key-item">
+                    <div class="api-key-info">
+                      <div class="api-key-name">
+                        {{ key.name }}
+                        <el-tag size="mini" :type="key.status === 'active' ? 'success' : 'info'" style="margin-left: 8px;">
+                          {{ key.status === 'active' ? '启用' : '禁用' }}
+                        </el-tag>
+                      </div>
+                      <div class="api-key-meta">
+                        <span>AppID: {{ key.appId }}</span>
+                        <span style="margin-left: 16px;">创建于 {{ key.createdAt }}</span>
+                        <span style="margin-left: 16px;">累计调用 {{ key.calls }} 次</span>
+                      </div>
+                    </div>
+                    <div>
+                      <el-button type="text" @click="handleViewSecret(key)">查看密钥</el-button>
+                      <el-button type="text" @click="handleEditApiKey(key)">编辑</el-button>
+                      <el-button type="text" style="color: #F56C6C;" @click="handleDeleteApiKey(key)">删除</el-button>
+                    </div>
+                  </div>
+                </el-card>
+
+                <el-card shadow="hover" style="margin-top: 20px;">
+                  <div slot="header" style="font-weight: 600;">API文档</div>
+                  <el-tabs>
+                    <el-tab-pane label="快速开始">
+                      <div style="background: #1e1e1e; color: #d4d4d4; padding: 16px; border-radius: 8px; font-family: Consolas, monospace; font-size: 13px; line-height: 1.6;">
+                        <div style="color: #6a9955;">// 安装 SDK</div>
+                        <div>npm install @nexacore/sdk</div>
+                        <br>
+                        <div style="color: #6a9955;">// 初始化</div>
+                        <div><span style="color: #569cd6;">const</span> client = <span style="color: #569cd6;">new</span> NexaCoreClient({</div>
+                        <div style="padding-left: 20px;">appId: <span style="color: #ce9178;">'your-app-id'</span>,</div>
+                        <div style="padding-left: 20px;">secret: <span style="color: #ce9178;">'your-secret'</span></div>
+                        <div>});</div>
+                        <br>
+                        <div style="color: #6a9955;">// 生成脚本</div>
+                        <div><span style="color: #569cd6;">const</span> script = <span style="color: #569cd6;">await</span> client.generate({</div>
+                        <div style="padding-left: 20px;">carModel: <span style="color: #ce9178;">'宝马325i'</span>,</div>
+                        <div style="padding-left: 20px;">duration: <span style="color: #b5cea8;">60</span>,</div>
+                        <div style="padding-left: 20px;">style: <span style="color: #ce9178;">'professional'</span></div>
+                        <div>});</div>
+                      </div>
+                    </el-tab-pane>
+                    <el-tab-pane label="接口列表">
+                      <el-table :data="apiEndpoints" border size="small">
+                        <el-table-column prop="method" label="方法" width="80">
+                          <template slot-scope="scope">
+                            <el-tag size="mini" :type="scope.row.method === 'POST' ? 'success' : 'primary'">
+                              {{ scope.row.method }}
+                            </el-tag>
+                          </template>
+                        </el-table-column>
+                        <el-table-column prop="endpoint" label="接口地址"></el-table-column>
+                        <el-table-column prop="desc" label="说明"></el-table-column>
+                        <el-table-column prop="calls" label="调用量" width="100"></el-table-column>
+                      </el-table>
+                    </el-tab-pane>
+                  </el-tabs>
+                </el-card>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 新增/编辑账号弹窗 -->
+    <el-dialog :title="accountDialogTitle" :visible.sync="accountDialogVisible" width="500px">
+      <el-form :model="accountForm" :rules="accountRules" ref="accountFormRef" label-width="100px">
+        <el-form-item label="用户名" prop="username">
+          <el-input v-model="accountForm.username" placeholder="请输入用户名"></el-input>
+        </el-form-item>
+        <el-form-item label="姓名" prop="name">
+          <el-input v-model="accountForm.name" placeholder="请输入姓名"></el-input>
+        </el-form-item>
+        <el-form-item label="角色" prop="role">
+          <el-select v-model="accountForm.role" placeholder="请选择角色" style="width: 100%;">
+            <el-option label="管理员" value="admin"></el-option>
+            <el-option label="主管" value="manager"></el-option>
+            <el-option label="销售顾问" value="sales"></el-option>
+          </el-select>
+        </el-form-item>
+        <el-form-item label="所属门店" prop="store">
+          <el-select v-model="accountForm.store" placeholder="请选择门店" style="width: 100%;">
+            <el-option label="北京朝阳店" value="beijing-chaoyang"></el-option>
+            <el-option label="上海浦东店" value="shanghai-pudong"></el-option>
+            <el-option label="广州天河店" value="guangzhou-tianhe"></el-option>
+          </el-select>
+        </el-form-item>
+        <el-form-item label="手机号" prop="phone">
+          <el-input v-model="accountForm.phone" placeholder="请输入手机号"></el-input>
+        </el-form-item>
+        <el-form-item label="邮箱" prop="email">
+          <el-input v-model="accountForm.email" placeholder="请输入邮箱"></el-input>
+        </el-form-item>
+      </el-form>
+      <span slot="footer" class="dialog-footer">
+        <el-button @click="accountDialogVisible = false">取 消</el-button>
+        <el-button type="primary" @click="handleSaveAccount">确 定</el-button>
+      </span>
+    </el-dialog>
+
+    <!-- 查看密钥弹窗 -->
+    <el-dialog title="API密钥" :visible.sync="secretDialogVisible" width="500px">
+      <div v-if="currentApiKey">
+        <el-alert
+          title="请妥善保管密钥，关闭后将无法查看完整密钥"
+          type="warning"
+          :closable="false"
+          style="margin-bottom: 16px;"
+        ></el-alert>
+        <div style="background: #f5f7fa; padding: 16px; border-radius: 8px;">
+          <div style="margin-bottom: 12px;">
+            <div style="color: #909399; margin-bottom: 4px;">AppID</div>
+            <div style="font-family: Consolas; font-size: 14px;">{{ currentApiKey.appId }}</div>
+          </div>
+          <div>
+            <div style="color: #909399; margin-bottom: 4px;">Secret</div>
+            <div style="font-family: Consolas; font-size: 14px; word-break: break-all;">
+              {{ currentApiKey.showSecret ? currentApiKey.secret : '••••••••••••••••' }}
+            </div>
+          </div>
+        </div>
+      </div>
+      <span slot="footer" class="dialog-footer">
+        <el-button @click="secretDialogVisible = false">关 闭</el-button>
+        <el-button type="primary" @click="handleCopySecret">复制密钥</el-button>
+      </span>
+    </el-dialog>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/vue@2.7.14/dist/vue.min.js"></script>
+  <script src="https://unpkg.com/element-ui/lib/index.js"></script>
+  <script>
+    new Vue({
+      el: '#app',
+      data() {
+        return {
+          sidebarCollapsed: false,
+          activeMenu: 'account',
+          // 账号管理
+          accounts: [
+            { username: 'liminghua', name: '李明华', role: 'admin', roleName: '管理员', store: '北京朝阳店', phone: '138****1234', email: 'limh@nexacore.com', status: true },
+            { username: 'wangfang', name: '王芳', role: 'manager', roleName: '主管', store: '上海浦东店', phone: '139****5678', email: 'wangf@nexacore.com', status: true },
+            { username: 'zhangwei', name: '张伟', role: 'sales', roleName: '销售顾问', store: '北京朝阳店', phone: '137****9012', email: 'zhangw@nexacore.com', status: true },
+            { username: 'lisi', name: '李思', role: 'sales', roleName: '销售顾问', store: '广州天河店', phone: '136****3456', email: 'lis@nexacore.com', status: false },
+            { username: 'zhaoliu', name: '赵六', role: 'sales', roleName: '销售顾问', store: '上海浦东店', phone: '135****7890', email: 'zhaol@nexacore.com', status: true }
+          ],
+          accountDialogVisible: false,
+          accountDialogTitle: '新增账号',
+          accountForm: {
+            username: '',
+            name: '',
+            role: '',
+            store: '',
+            phone: '',
+            email: ''
+          },
+          accountRules: {
+            username: [{ required: true, message: '请输入用户名', trigger: 'blur' }],
+            name: [{ required: true, message: '请输入姓名', trigger: 'blur' }],
+            role: [{ required: true, message: '请选择角色', trigger: 'change' }],
+            store: [{ required: true, message: '请选择门店', trigger: 'change' }]
+          },
+          // 角色权限
+          selectedRole: 'admin',
+          roles: [
+            { id: 'admin', name: '管理员', desc: '拥有所有权限', userCount: 2 },
+            { id: 'manager', name: '主管', desc: '管理部门和脚本', userCount: 5 },
+            { id: 'sales', name: '销售顾问', desc: '基础脚本生成权限', userCount: 35 }
+          ],
+          permissions: {
+            script: ['create', 'edit', 'delete', 'export'],
+            template: ['view', 'create', 'edit', 'delete'],
+            knowledge: ['view', 'edit', 'import'],
+            system: ['account', 'role', 'store', 'api']
+          },
+          // 门店管理
+          stores: [
+            { icon: '🏙️', name: '北京朝阳店', address: '北京市朝阳区建国路88号', manager: '李明华', phone: '010-88888888', accounts: 15, scripts: 3456 },
+            { icon: '🌆', name: '上海浦东店', address: '上海市浦东新区世纪大道100号', manager: '王芳', phone: '021-66666666', accounts: 12, scripts: 2890 },
+            { icon: '🏙️', name: '广州天河店', address: '广州市天河区天河路383号', manager: '张伟', phone: '020-88888888', accounts: 10, scripts: 2156 },
+            { icon: '🌃', name: '深圳南山店', address: '深圳市南山区科技园南路88号', manager: '刘强', phone: '0755-88888888', accounts: 8, scripts: 1890 }
+          ],
+          // 合规设置
+          compliance: {
+            autoFilter: true,
+            warning: true,
+            sensitiveWords: ['最低价', '绝对第一', '全网最优', '最好用', '永远不会坏'],
+            minDuration: 15,
+            maxDuration: 180,
+            forbiddenContent: ['compete', 'false', 'absolute']
+          },
+          newSensitiveWordVisible: false,
+          newSensitiveWord: '',
+          // API接口
+          apiKeys: [
+            { name: '生产环境密钥', appId: 'nc_live_a1b2c3d4e5f6', secret: 'sk_live_Xk9j8h7g6f5e4d3c2b1a0', status: 'active', createdAt: '2024-01-01', calls: 128456 },
+            { name: '测试环境密钥', appId: 'nc_test_g6h5i4j3k2l1', secret: 'sk_test_Mn0o1p2q3r4s5t6u7v8w9', status: 'active', createdAt: '2024-01-05', calls: 23456 },
+            { name: '演示环境密钥', appId: 'nc_demo_x1y2z3a4b5c6', secret: 'sk_demo_Ab1c2d3e4f5g6h7i8j9k0', status: 'inactive', createdAt: '2023-12-15', calls: 5678 }
+          ],
+          apiEndpoints: [
+            { method: 'POST', endpoint: '/api/v1/script/generate', desc: '生成口播脚本', calls: 85632 },
+            { method: 'POST', endpoint: '/api/v1/script/batch', desc: '批量生成脚本', calls: 12543 },
+            { method: 'GET', endpoint: '/api/v1/template/list', desc: '获取模板列表', calls: 45231 },
+            { method: 'GET', endpoint: '/api/v1/knowledge/search', desc: '搜索知识库', calls: 32156 },
+            { method: 'POST', endpoint: '/api/v1/user/login', desc: '用户登录', calls: 8945 }
+          ],
+          secretDialogVisible: false,
+          currentApiKey: null
+        }
+      },
+      methods: {
+        goTo(url) {
+          window.location.href = url;
+        },
+        handleMenuSelect(index) {
+          this.activeMenu = index;
+        },
+        getRoleType(role) {
+          const types = {
+            'admin': 'danger',
+            'manager': 'warning',
+            'sales': 'primary'
+          };
+          return types[role] || 'info';
+        },
+        getRoleName(roleId) {
+          const role = this.roles.find(r => r.id === roleId);
+          return role ? role.name : '';
+        },
+        handleAddAccount() {
+          this.accountDialogTitle = '新增账号';
+          this.accountForm = {
+            username: '',
+            name: '',
+            role: '',
+            store: '',
+            phone: '',
+            email: ''
+          };
+          this.accountDialogVisible = true;
+        },
+        handleEditAccount(account) {
+          this.accountDialogTitle = '编辑账号';
+          this.accountForm = { ...account };
+          this.accountDialogVisible = true;
+        },
+        handleSaveAccount() {
+          this.$refs.accountFormRef.validate(valid => {
+            if (valid) {
+              this.$message.success('账号保存成功');
+              this.accountDialogVisible = false;
+            }
+          });
+        },
+        handleResetPwd(account) {
+          this.$confirm('确定要重置账号 "' + account.username + '" 的密码吗？', '提示', {
+            confirmButtonText: '确定',
+            cancelButtonText: '取消',
+            type: 'warning'
+          }).then(() => {
+            this.$message.success('密码已重置为默认密码');
+          }).catch(() => {});
+        },
+        handleDeleteAccount(account) {
+          this.$confirm('确定要删除账号 "' + account.username + '" 吗？', '提示', {
+            confirmButtonText: '确定',
+            cancelButtonText: '取消',
+            type: 'warning'
+          }).then(() => {
+            const index = this.accounts.indexOf(account);
+            if (index > -1) {
+              this.accounts.splice(index, 1);
+              this.$message.success('账号已删除');
+            }
+          }).catch(() => {});
+        },
+        handleAddRole() {
+          this.$message.info('新增角色功能');
+        },
+        handleResetPermissions() {
+          this.$message.info('已重置权限配置');
+        },
+        handleSavePermissions() {
+          this.$message.success('权限配置已保存');
+        },
+        handleAddStore() {
+          this.$message.info('新增门店功能');
+        },
+        handleEditStore(store) {
+          this.$message.info('编辑门店：' + store.name);
+        },
+        handleStoreStats(store) {
+          this.$message.info('门店统计：' + store.name);
+        },
+        handleRemoveSensitiveWord(word) {
+          const index = this.compliance.sensitiveWords.indexOf(word);
+          if (index > -1) {
+            this.compliance.sensitiveWords.splice(index, 1);
+          }
+        },
+        showNewSensitiveWordInput() {
+          this.newSensitiveWordVisible = true;
+          this.newSensitiveWord = '';
+        },
+        handleAddSensitiveWord() {
+          if (this.newSensitiveWord) {
+            this.compliance.sensitiveWords.push(this.newSensitiveWord);
+            this.newSensitiveWord = '';
+          }
+          this.newSensitiveWordVisible = false;
+        },
+        handleSaveCompliance() {
+          this.$message.success('合规设置已保存');
+        },
+        handleCreateApiKey() {
+          this.$message.info('创建新密钥');
+        },
+        handleViewSecret(key) {
+          this.currentApiKey = { ...key, showSecret: true };
+          this.secretDialogVisible = true;
+        },
+        handleEditApiKey(key) {
+          this.$message.info('编辑密钥：' + key.name);
+        },
+        handleDeleteApiKey(key) {
+          this.$confirm('确定要删除密钥 "' + key.name + '" 吗？', '提示', {
+            confirmButtonText: '确定',
+            cancelButtonText: '取消',
+            type: 'warning'
+          }).then(() => {
+            this.$message.success('密钥已删除');
+          }).catch(() => {});
+        },
+        handleCopySecret() {
+          if (this.currentApiKey) {
+            navigator.clipboard.writeText(this.currentApiKey.appId + ':' + this.currentApiKey.secret).then(() => {
+              this.$message.success('密钥已复制到剪贴板');
+            });
+          }
+        }
+      }
+    });
+  </script>
+</body>
+</html>
